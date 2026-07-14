@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web GIS Pariwisata Bali - Prototipe Sistem Interaktif Lengkap</title>
+    
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        bali: {
+                            primary: '#005B41',    /* Hijau Teal khas Bali */
+                            secondary: '#008170',  /* Hijau Teal Terang */
+                            accent: '#D97706',     /* Emas/Oranye hangat */
+                            dark: '#232D3F',       /* Gelap untuk kontras */
+                            light: '#F3F4F6',      /* Background abu-abu lembut */
+                            cardBg: '#FFFFFF'
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    }
+                }
+            }
+        }
+    </script>
+    
+    <!-- Google Fonts Inter -->
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Leaflet JS CSS for Interactive Map -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY=" crossorigin=""/>
+    
+    <!-- FontAwesome Icons for Beautiful UI -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" />
+
+    <!-- Hubungkan File CSS Terpisah -->
+    <link rel="stylesheet" href="style.css">
+</head>
+<body class="bg-gray-50 text-gray-800 min-h-screen flex flex-col">
+
+    <header class="bg-white shadow-sm sticky top-0 z-50 transition-all duration-300 border-b border-gray-100">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-20">
+                <!-- Logo brand -->
+                <div class="flex items-center space-x-3 cursor-pointer" onclick="navigateTo('home')">
+                    <div class="w-11 h-11 bg-bali-primary rounded-xl flex items-center justify-center shadow-md shadow-emerald-900/20 text-white">
+                        <i class="fa-solid fa-map-location-dot text-xl"></i>
+                    </div>
+                    <div>
+                        <span class="text-xs tracking-widest uppercase font-bold text-bali-secondary block">PARIWISATA</span>
+                        <span class="text-xl font-extrabold text-bali-primary tracking-tight">BALI</span>
+                    </div>
+                </div>
+
+                <!-- Navigation Tabs desktop -->
+                <nav class="hidden md:flex items-center space-x-1 lg:space-x-2">
+                    <button id="nav-home" onclick="navigateTo('home')" class="px-3 py-2 rounded-lg font-semibold text-sm transition-all duration-200 hover:bg-gray-100 text-bali-primary bg-emerald-50">
+                        <i class="fa-solid fa-house mr-1 text-xs"></i> Home
+                    </button>
+                    <button id="nav-peta" onclick="navigateTo('peta')" class="px-3 py-2 rounded-lg font-semibold text-sm transition-all duration-200 hover:bg-gray-100 text-gray-600">
+                        <i class="fa-solid fa-map mr-1 text-xs"></i> Peta Wisata
+                    </button>
+                    <button id="nav-destinasi" onclick="navigateTo('destinasi')" class="px-3 py-2 rounded-lg font-semibold text-sm transition-all duration-200 hover:bg-gray-100 text-gray-600">
+                        <i class="fa-solid fa-location-crosshairs mr-1 text-xs"></i> Destinasi
+                    </button>
+                    <button id="nav-tiket" onclick="navigateTo('tiket')" class="hidden px-3 py-2 rounded-lg font-semibold text-sm transition-all duration-200 hover:bg-gray-100 text-gray-600">
+                        <i class="fa-solid fa-ticket mr-1 text-xs"></i> Tiket Saya <span id="badge-tiket-count" class="bg-amber-500 text-white text-[10px] px-1.5 py-0.5 rounded-full ml-1 hidden">0</span>
+                    </button>
+                    <button id="nav-tentang" onclick="navigateTo('tentang')" class="px-3 py-2 rounded-lg font-semibold text-sm transition-all duration-200 hover:bg-gray-100 text-gray-600">
+                        <i class="fa-solid fa-circle-info mr-1 text-xs"></i> Tentang
+                    </button>
+                </nav>
+
+                <!-- Auth Area Desktop -->
+                <div class="hidden md:flex items-center space-x-2 border-l pl-4 border-gray-200">
+                    <div id="user-logged-out" class="flex items-center space-x-2">
+                        <button onclick="openAuthModal('login')" class="text-gray-600 hover:text-bali-primary font-bold text-sm px-3 py-2 transition-colors">Masuk</button>
+                        <button onclick="openAuthModal('register')" class="bg-bali-primary hover:bg-bali-secondary text-white font-bold text-sm px-4 py-2 rounded-xl shadow-md transition-all transform hover:-translate-y-0.5">Daftar</button>
+                    </div>
+                    <div id="user-logged-in" class="hidden flex items-center space-x-3">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 rounded-full bg-bali-secondary text-white flex items-center justify-center font-bold text-sm shadow shadow-emerald-900/20">
+                                <span id="user-avatar-char">U</span>
+                            </div>
+                            <span id="user-fullname-display" class="font-bold text-xs text-gray-700 max-w-[120px] truncate">Wisatawan</span>
+                        </div>
+                        <button onclick="logoutUser()" class="text-xs text-red-600 hover:text-red-800 font-semibold border border-red-100 hover:bg-red-50 px-2.5 py-1.5 rounded-lg transition-all flex items-center gap-1">
+                            <i class="fa-solid fa-right-from-bracket"></i> Keluar
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Mobile menu toggle button -->
+                <div class="flex md:hidden items-center gap-2">
+                    <button onclick="toggleMobileMenu()" class="text-bali-primary focus:outline-none p-2 rounded-lg bg-gray-100 hover:bg-gray-200 transition-colors">
+                        <i class="fa-solid fa-bars text-xl" id="menu-icon"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Mobile Menu Dropdown -->
+        <div id="mobile-menu" class="hidden md:hidden bg-white border-b border-gray-100 transition-all duration-300">
+            <div class="px-4 pt-2 pb-4 space-y-1 sm:px-3 shadow-inner">
+                <button onclick="navigateTo('home'); toggleMobileMenu();" class="w-full text-left px-4 py-2.5 rounded-lg text-base font-semibold block transition-colors hover:bg-emerald-50 text-bali-primary bg-emerald-50">
+                    <i class="fa-solid fa-house mr-2 text-sm"></i> Home
+                </button>
+                <button onclick="navigateTo('peta'); toggleMobileMenu();" class="w-full text-left px-4 py-2.5 rounded-lg text-base font-semibold block text-gray-600 hover:bg-gray-100">
+                    <i class="fa-solid fa-map mr-2 text-sm"></i> Peta Wisata
+                </button>
+                <button onclick="navigateTo('destinasi'); toggleMobileMenu();" class="w-full text-left px-4 py-2.5 rounded-lg text-base font-semibold block text-gray-600 hover:bg-gray-100">
+                    <i class="fa-solid fa-location-crosshairs mr-2 text-sm"></i> Destinasi
+                </button>
+                <button id="mobile-nav-tiket" onclick="navigateTo('tiket'); toggleMobileMenu();" class="hidden w-full text-left px-4 py-2.5 rounded-lg text-base font-semibold block text-gray-600 hover:bg-gray-100">
+                    <i class="fa-solid fa-ticket mr-2 text-sm"></i> Tiket Saya
+                </button>
+                <button onclick="navigateTo('tentang'); toggleMobileMenu();" class="w-full text-left px-4 py-2.5 rounded-lg text-base font-semibold block text-gray-600 hover:bg-gray-100">
+                    <i class="fa-solid fa-circle-info mr-2 text-sm"></i> Tentang
+                </button>
+                
+                <!-- Auth Area Mobile -->
+                <div class="pt-4 border-t border-gray-100 flex flex-col gap-2">
+                    <div id="mobile-user-logged-out" class="flex flex-col gap-2">
+                        <button onclick="openAuthModal('login'); toggleMobileMenu();" class="w-full text-center py-2 text-gray-600 hover:text-bali-primary font-bold text-sm transition-colors border border-gray-200 rounded-xl">Masuk</button>
+                        <button onclick="openAuthModal('register'); toggleMobileMenu();" class="w-full text-center py-2 bg-bali-primary text-white font-bold text-sm rounded-xl">Daftar</button>
+                    </div>
+                    <div id="mobile-user-logged-in" class="hidden flex items-center justify-between p-2 bg-gray-50 rounded-xl">
+                        <div class="flex items-center space-x-2">
+                            <div class="w-8 h-8 rounded-full bg-bali-secondary text-white flex items-center justify-center font-bold text-sm">
+                                <span id="mobile-user-avatar-char">U</span>
+                            </div>
+                            <span id="mobile-user-fullname-display" class="font-bold text-xs text-gray-700 truncate">Wisatawan</span>
+                        </div>
+                        <button onclick="logoutUser(); toggleMobileMenu();" class="text-xs text-red-600 hover:text-red-800 font-bold px-3 py-1.5 rounded-lg border border-red-100 bg-white">
+                            Keluar
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-grow">
+        <!-- TAB 1: HOME PAGE -->
+        <section id="tab-home">
+            <div class="relative bg-bali-dark text-white overflow-hidden min-h-[460px] md:min-h-[520px] flex items-center">
+                <div class="absolute inset-0">
+                    <img src="https://images.unsplash.com/photo-1537996194471-e657df975ab4?auto=format&fit=crop&w=1600&q=80" alt="Bali Temple Hero" class="w-full h-full object-cover opacity-35 transform scale-105 transition-transform duration-[10s]" onerror="this.onerror=null; this.src='https://placehold.co/1600x600/005b41/ffffff?text=Pariwisata+Bali';">
+                    <div class="absolute inset-0 bg-gradient-to-r from-bali-dark/95 via-bali-dark/80 to-transparent"></div>
+                </div>
+
+                <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-20 z-10 w-full">
+                    <div class="max-w-2xl">
+                        <span class="inline-flex items-center px-3 py-1.5 rounded-full text-xs font-bold bg-bali-secondary text-white uppercase tracking-wider mb-5 shadow-lg shadow-emerald-950/40">
+                            <i class="fa-solid fa-compass mr-1.5 animate-spin-slow"></i> Web GIS Platform
+                        </span>
+                        <h1 class="text-4xl md:text-6xl font-extrabold tracking-tight mb-4 text-white leading-tight">
+                            PARIWISATA BALI
+                        </h1>
+                        <p class="text-lg md:text-xl text-gray-200 mb-8 leading-relaxed font-light">
+                            Menampilkan informasi lokasi wisata secara interaktif dengan peta digital Web GIS. Dapatkan kemudahan memesan tiket masuk, melakukan pembayaran aman instant, membaca review, dan memberikan rating di destinasi terbaik Bali!
+                        </p>
+                        <div class="flex flex-col sm:flex-row space-y-4 sm:space-y-0 sm:space-x-4">
+                            <button onclick="navigateTo('peta')" class="inline-flex items-center justify-center px-6 py-3.5 border border-transparent text-base font-bold rounded-xl text-white bg-bali-secondary hover:bg-bali-primary shadow-xl shadow-emerald-950/50 hover:shadow-emerald-950/20 transform hover:-translate-y-0.5 transition-all duration-200">
+                                <i class="fa-solid fa-map-marked-alt mr-2"></i> Lihat Peta Wisata
+                            </button>
+                            <button onclick="navigateTo('destinasi')" class="inline-flex items-center justify-center px-6 py-3.5 border border-gray-400 text-base font-bold rounded-xl text-white hover:text-emerald-300 hover:border-emerald-300 bg-white/10 hover:bg-white/15 backdrop-blur-sm transition-all duration-200">
+                                Jelajahi Destinasi
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-16">
+                <div class="text-center mb-12">
+                    <h2 class="text-3xl font-extrabold text-bali-primary">Kategori Wisata Populer</h2>
+                    <p class="mt-3 text-lg text-gray-600 max-w-2xl mx-auto">
+                        Pilih kategori wisata yang Anda inginkan untuk memetakan lokasinya di peta interaktif kami.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-6">
+                    <!-- Category Pantai -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-gray-100 hover:shadow-xl hover:shadow-bali-primary/5 hover:border-bali-secondary/20 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col items-center text-center">
+                        <div class="w-14 h-14 bg-blue-100 text-blue-600 rounded-2xl flex items-center justify-center mb-5 shadow-inner">
+                            <i class="fa-solid fa-umbrella-beach text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Pantai</h3>
+                        <p class="text-xs text-gray-500 mb-5 leading-relaxed">Nikmati pesona pantai pasir putih, sunset legendaris, dan ombak selancar kelas dunia.</p>
+                        <button onclick="navigateToFilter('peta', 'Pantai')" class="mt-auto px-5 py-2.5 bg-gray-50 hover:bg-blue-50 text-blue-700 font-bold text-xs rounded-xl border border-gray-100 transition-colors w-full">
+                            Lihat Selengkapnya
+                        </button>
+                    </div>
+
+                    <!-- Category Budaya -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-gray-100 hover:shadow-xl hover:shadow-bali-primary/5 hover:border-bali-secondary/20 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col items-center text-center">
+                        <div class="w-14 h-14 bg-red-100 text-red-600 rounded-2xl flex items-center justify-center mb-5 shadow-inner">
+                            <i class="fa-solid fa-gopuram text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Budaya</h3>
+                        <p class="text-xs text-gray-500 mb-5 leading-relaxed">Saksikan keindahan pura bersejarah, tari kecak tradisional, dan tradisi unik masyarakat.</p>
+                        <button onclick="navigateToFilter('peta', 'Budaya')" class="mt-auto px-5 py-2.5 bg-gray-50 hover:bg-red-50 text-red-700 font-bold text-xs rounded-xl border border-gray-100 transition-colors w-full">
+                            Lihat Selengkapnya
+                        </button>
+                    </div>
+
+                    <!-- Category Alam -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-gray-100 hover:shadow-xl hover:shadow-bali-primary/5 hover:border-bali-secondary/20 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col items-center text-center">
+                        <div class="w-14 h-14 bg-emerald-100 text-emerald-600 rounded-2xl flex items-center justify-center mb-5 shadow-inner">
+                            <i class="fa-solid fa-tree text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Alam</h3>
+                        <p class="text-xs text-gray-500 mb-5 leading-relaxed">Eksplorasi panorama gunung berapi, sawah terasering, dan air terjun tropis yang asri.</p>
+                        <button onclick="navigateToFilter('peta', 'Alam')" class="mt-auto px-5 py-2.5 bg-gray-50 hover:bg-emerald-50 text-emerald-700 font-bold text-xs rounded-xl border border-gray-100 transition-colors w-full">
+                            Lihat Selengkapnya
+                        </button>
+                    </div>
+
+                    <!-- Category Hotel -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-gray-100 hover:shadow-xl hover:shadow-bali-primary/5 hover:border-bali-secondary/20 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col items-center text-center">
+                        <div class="w-14 h-14 bg-purple-100 text-purple-600 rounded-2xl flex items-center justify-center mb-5 shadow-inner">
+                            <i class="fa-solid fa-hotel text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Hotel</h3>
+                        <p class="text-xs text-gray-500 mb-5 leading-relaxed">Temukan akomodasi premium, resort tipe tebing pantai, dan penginapan bernuansa alam.</p>
+                        <button onclick="navigateToFilter('peta', 'Hotel')" class="mt-auto px-5 py-2.5 bg-gray-50 hover:bg-purple-50 text-purple-700 font-bold text-xs rounded-xl border border-gray-100 transition-colors w-full">
+                            Lihat Selengkapnya
+                        </button>
+                    </div>
+
+                    <!-- Category Kuliner -->
+                    <div class="bg-white rounded-2xl p-6 shadow-md border border-gray-100 hover:shadow-xl hover:shadow-bali-primary/5 hover:border-bali-secondary/20 transform hover:-translate-y-1.5 transition-all duration-300 flex flex-col items-center text-center">
+                        <div class="w-14 h-14 bg-amber-100 text-amber-600 rounded-2xl flex items-center justify-center mb-5 shadow-inner">
+                            <i class="fa-solid fa-bowl-food text-xl"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-900 mb-2">Kuliner</h3>
+                        <p class="text-xs text-gray-500 mb-5 leading-relaxed">Rasakan cita rasa kuliner tradisional khas Bali dengan rempah-rempah bumbu genep asli.</p>
+                        <button onclick="navigateToFilter('peta', 'Kuliner')" class="mt-auto px-5 py-2.5 bg-gray-50 hover:bg-amber-50 text-amber-700 font-bold text-xs rounded-xl border border-gray-100 transition-colors w-full">
+                            Lihat Selengkapnya
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 2: PETA WISATA (WEB GIS) -->
+        <section id="tab-peta" class="hidden max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+            <div class="mb-6 flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-extrabold text-bali-primary tracking-tight">PETA WISATA BALI</h1>
+                    <p class="text-gray-600">Temukan berbagai destinasi wisata menarik di seluruh wilayah Bali melalui Web GIS Interaktif</p>
+                </div>
+                
+                <div class="flex flex-col sm:flex-row gap-2 max-w-md w-full">
+                    <div class="relative flex-grow">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3.5 pointer-events-none text-gray-400">
+                            <i class="fa-solid fa-magnifying-glass"></i>
+                        </span>
+                        <input type="text" id="peta-search-input" onkeyup="searchOnMap()" placeholder="Cari destinasi wisata..." class="w-full pl-10 pr-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-bali-secondary focus:border-bali-secondary outline-none text-sm transition-all shadow-sm">
+                    </div>
+                    <button onclick="resetMapFilter()" class="px-4 py-2.5 bg-bali-primary hover:bg-bali-secondary text-white font-semibold rounded-xl text-sm transition-colors shadow-md flex items-center justify-center gap-2 shrink-0">
+                        <i class="fa-solid fa-arrows-rotate"></i> Reset
+                    </button>
+                </div>
+            </div>
+
+            <!-- Web GIS Two-Column Layout -->
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
+                <!-- Map Area -->
+                <div class="lg:col-span-2 relative">
+                    <div class="bg-white p-2 rounded-2xl shadow-lg border border-gray-100 relative overflow-hidden">
+                        <div id="map"></div>
+
+                        <!-- Legenda Map -->
+                        <div class="absolute bottom-5 left-5 bg-white/95 backdrop-blur-sm p-4 rounded-xl shadow-lg border border-gray-100 z-[1000] max-w-[160px] text-xs">
+                            <h4 class="font-bold text-gray-900 mb-2 border-b pb-1">Kategori</h4>
+                            <div class="space-y-1.5 font-medium">
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-blue-600 block shadow-inner border border-white"></span>
+                                    <span>Pantai</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-red-600 block shadow-inner border border-white"></span>
+                                    <span>Budaya</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-emerald-600 block shadow-inner border border-white"></span>
+                                    <span>Alam</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-amber-500 block shadow-inner border border-white"></span>
+                                    <span>Kuliner</span>
+                                </div>
+                                <div class="flex items-center space-x-2">
+                                    <span class="w-3.5 h-3.5 rounded-full bg-purple-600 block shadow-inner border border-white"></span>
+                                    <span>Hotel</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Destinasi Populer Sidebar -->
+                <div class="bg-white rounded-2xl shadow-lg border border-gray-100 p-6 flex flex-col h-[536px]">
+                    <div class="border-b pb-4 mb-4 flex items-center justify-between">
+                        <h3 class="font-bold text-xl text-bali-primary flex items-center gap-2">
+                            <i class="fa-solid fa-fire text-amber-500"></i> Destinasi Populer
+                        </h3>
+                        <span class="text-xs px-2.5 py-1 bg-emerald-50 text-bali-secondary font-bold rounded-full" id="popular-count-tag">0 Terpilih</span>
+                    </div>
+
+                    <!-- Scrollable list of places -->
+                    <div class="overflow-y-auto flex-grow space-y-3 pr-1" id="peta-popular-list"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- TAB 3: DESTINASI WISATA CATALOG -->
+        <section id="tab-destinasi" class="hidden">
+            <!-- Destinasi Banner -->
+            <div class="relative bg-bali-dark text-white py-14 overflow-hidden">
+                <div class="absolute inset-0">
+                    <img src="https://images.unsplash.com/photo-1577717580336-c4443a506130?auto=format&fit=crop&w=1200&q=80" alt="Bali Panorama Banner" class="w-full h-full object-cover opacity-25">
+                    <div class="absolute inset-0 bg-gradient-to-t from-bali-dark via-bali-dark/50 to-transparent"></div>
+                </div>
+                <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
+                    <h1 class="text-4xl font-extrabold tracking-tight">DESTINASI WISATA BALI</h1>
+                    <p class="mt-2 text-lg text-gray-300 max-w-2xl mx-auto">Temukan keindahan pantai, pesona alam tersembunyi, peninggalan adat budaya, akomodasi eksklusif, dan kuliner terlezat.</p>
+                </div>
+            </div>
+
+            <!-- Filters & Search Bar Grid -->
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+                <div class="flex flex-col md:flex-row gap-4 items-center justify-between mb-8 pb-6 border-b border-gray-200">
+                    <!-- Filter Pill Buttons -->
+                    <div class="flex flex-wrap gap-2 w-full md:w-auto" id="destinasi-pill-container">
+                        <button onclick="filterDestinasiByCat('Semua')" class="px-5 py-2.5 rounded-xl font-semibold text-sm transition-all duration-200 bg-bali-primary text-white shadow-md">Semua</button>
+                        <button onclick="filterDestinasiByCat('Pantai')" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 transition-all">Pantai</button>
+                        <button onclick="filterDestinasiByCat('Budaya')" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 transition-all">Budaya</button>
+                        <button onclick="filterDestinasiByCat('Alam')" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 transition-all">Alam</button>
+                        <button onclick="filterDestinasiByCat('Hotel')" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 transition-all">Hotel</button>
+                        <button onclick="filterDestinasiByCat('Kuliner')" class="px-5 py-2.5 rounded-xl font-semibold text-sm bg-white hover:bg-gray-100 text-gray-700 border border-gray-200 transition-all">Kuliner</button>
+                    </div>
+
+                    <!-- Search Input inside Destinasi -->
+                    <div class="relative w-full md:w-80">
+                        <span class="absolute inset-y-0 left-0 flex items-center pl-3 text-gray-400">
+                            <i class="fa-solid fa-magnifying-glass text-sm"></i>
+                        </span>
+                        <input type="text" id="destinasi-search-input" onkeyup="searchInCatalog()" placeholder="Cari nama destinasi..." class="w-full pl-9 pr-4 py-2.5 rounded-xl border border-gray-200 focus:ring-2 focus:ring-bali-secondary focus:border-bali-secondary outline-none text-sm transition-all shadow-sm">
+                    </div>
+                </div>
+
+                <!-- Destinasi Grid -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6" id="destinasi-cards-grid"></div>
+            </div>
+        </section>
+
+        <!-- TAB 4: TIKET SAYA / RIWAYAT PEMESANAN -->
+        <section id="tab-tiket" class="hidden max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-10">
+            <div class="border-b pb-6 mb-8 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-extrabold text-bali-primary">E-Tiket & Transaksi Saya</h1>
+                    <p class="text-gray-600">Simpan petualangan Anda! Berikut adalah riwayat tiket kunjungan wisata Anda di Bali.</p>
+                </div>
+                <div class="text-xs font-semibold px-4 py-2 bg-emerald-50 text-bali-primary rounded-xl border border-emerald-100 self-start">
+                    <i class="fa-solid fa-shield-halved text-emerald-600 mr-1.5"></i> Status Transaksi: Pembayaran Digital Instant
+                </div>
+            </div>
+
+            <!-- Tiket Container List -->
+            <div id="tiket-list-empty" class="py-16 text-center text-gray-400 bg-white rounded-2xl border border-gray-100 shadow-sm">
+                <i class="fa-solid fa-ticket-simple text-6xl mb-4 text-gray-300"></i>
+                <p class="text-lg font-bold text-gray-700">Anda belum memesan tiket wisata</p>
+                <p class="text-sm text-gray-500 mt-1 mb-6">Pilih destinasi impian Anda, lakukan pembayaran aman instant, dan simpan e-tiket di sini!</p>
+                <button onclick="navigateTo('destinasi')" class="px-5 py-2.5 bg-bali-primary hover:bg-bali-secondary text-white font-bold text-sm rounded-xl transition-all">
+                    Pesan Tiket Sekarang
+                </button>
+            </div>
+
+            <div id="tiket-list-grid" class="hidden grid grid-cols-1 md:grid-cols-2 gap-6"></div>
+        </section>
+
+        <!-- TAB 5: TENTANG KAMI -->
+        <section id="tab-tentang" class="hidden">
+            <div class="relative bg-bali-dark text-white py-14 overflow-hidden">
+                <div class="absolute inset-0">
+                    <img src="https://images.unsplash.com/photo-1542044896530-05d85be9b11a?auto=format&fit=crop&w=1200&q=80" alt="Bali Sunrise" class="w-full h-full object-cover opacity-25">
+                    <div class="absolute inset-0 bg-gradient-to-t from-bali-dark via-bali-dark/60 to-transparent"></div>
+                </div>
+                <div class="relative max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center z-10">
+                    <h1 class="text-4xl font-extrabold tracking-tight">TENTANG KAMI</h1>
+                    <p class="mt-2 text-lg text-gray-300 max-w-2xl mx-auto">Platform Sistem Informasi Geografis yang menyajikan direktori spasial pariwisata Bali yang lengkap, andal, dan dinamis.</p>
+                </div>
+            </div>
+
+            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-14">
+                <div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+                    <!-- Kiri: Penjelasan Website -->
+                    <div class="lg:col-span-7 space-y-8">
+                        <div>
+                            <h2 class="text-2xl font-bold text-bali-primary mb-4">Tentang Pariwisata Bali Web GIS</h2>
+                            <p class="text-gray-600 leading-relaxed text-justify mb-4">
+                                Web GIS Pemetaan Pariwisata & Destinasi Wisata di Bali merupakan platform interaktif yang dikembangkan untuk membantu wisatawan dalam memperoleh informasi spasial secara real-time. Dengan mengintegrasikan sistem informasi geografis, pengguna dapat melacak letak geografis objek wisata, hotel terbaik, hingga sentra kuliner tradisional di Bali.
+                            </p>
+                            <p class="text-gray-600 leading-relaxed text-justify">
+                                Pada versi terupdate ini, sistem dilengkapi dengan **Sistem Pembayaran Virtual Terintegrasi** dan **Fitur Sosial (Ulasan Rating & Umpan Balik)**, menjadikan sistem ini sebagai sarana komprehensif bagi wisatawan lokal dan mancanegara.
+                            </p>
+                        </div>
+
+                        <!-- Visi -->
+                        <div class="bg-emerald-50 rounded-2xl p-6 border border-emerald-100 shadow-sm">
+                            <h3 class="font-bold text-lg text-bali-primary flex items-center mb-2.5">
+                                <i class="fa-solid fa-eye mr-2 text-emerald-600"></i> Visi Kami
+                            </h3>
+                            <p class="text-gray-700 text-sm leading-relaxed text-justify">
+                                Menjadi platform informasi geospasial pariwisata Bali nomor satu yang terpercaya, dinamis, komprehensif, serta mudah diakses untuk mendukung terwujudnya pariwisata cerdas digital (Smart Tourism) di Indonesia.
+                            </p>
+                        </div>
+
+                        <!-- Misi -->
+                        <div class="bg-gray-50 rounded-2xl p-6 border border-gray-100 shadow-sm">
+                            <h3 class="font-bold text-lg text-bali-primary flex items-center mb-3">
+                                <i class="fa-solid fa-bullseye mr-2 text-amber-600"></i> Misi Kami
+                            </h3>
+                            <ol class="list-decimal list-inside space-y-2 text-gray-700 text-sm leading-relaxed">
+                                <li>Menyediakan informasi lokasi objek wisata Bali yang lengkap, akurat, dan terverifikasi secara geografis.</li>
+                                <li>Memudahkan masyarakat dan wisatawan dalam merencanakan liburan melalui visualisasi peta digital responsif.</li>
+                                <li>Mewujudkan pemanfaatan teknologi Web GIS yang praktis dan aplikatif bagi dunia edukasi maupun kepariwisataan.</li>
+                            </ol>
+                        </div>
+                    </div>
+
+                    <!-- Kanan: Statistik & Tim Penyusun -->
+                    <div class="lg:col-span-5 space-y-6">
+                        <!-- Statistik Section -->
+                        <div class="grid grid-cols-3 gap-4">
+                            <div class="bg-white p-5 rounded-xl shadow-md border border-gray-100 text-center flex flex-col items-center justify-center transform hover:scale-105 transition-transform">
+                                <span class="text-3xl font-extrabold text-bali-primary mb-1">26+</span>
+                                <span class="text-[10px] uppercase tracking-wider font-semibold text-gray-500">Destinasi</span>
+                            </div>
+                            <div class="bg-white p-5 rounded-xl shadow-md border border-gray-100 text-center flex flex-col items-center justify-center transform hover:scale-105 transition-transform">
+                                <span class="text-3xl font-extrabold text-bali-primary mb-1">100+</span>
+                                <span class="text-[10px] uppercase tracking-wider font-semibold text-gray-500">Terdaftar</span>
+                            </div>
+                            <div class="bg-white p-5 rounded-xl shadow-md border border-gray-100 text-center flex flex-col items-center justify-center transform hover:scale-105 transition-transform">
+                                <span class="text-3xl font-extrabold text-bali-primary mb-1">24/7</span>
+                                <span class="text-[10px] uppercase tracking-wider font-semibold text-gray-500">Akses</span>
+                            </div>
+                        </div>
+
+                        <!-- Panel Akademis & Tim Peneliti -->
+                        <div class="bg-white rounded-2xl shadow-md border border-gray-100 p-6">
+                            <div class="flex items-center space-x-3 mb-4 pb-3 border-b border-gray-100">
+                                <div class="w-10 h-10 bg-amber-500 text-white rounded-lg flex items-center justify-center font-bold text-lg">
+                                    <i class="fa-solid fa-graduation-cap"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-bold text-gray-900 text-sm">FAKULTAS TELEMATIKA ENERGI</h3>
+                                    <p class="text-xs text-gray-500 font-medium">Institut Teknologi PLN - Jakarta</p>
+                                </div>
+                            </div>
+                            
+                            <h4 class="font-bold text-bali-primary text-sm mb-3">DISUSUN OLEH TIM MAHASISWA:</h4>
+                            <div class="space-y-3">
+                                <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 hover:bg-emerald-50 transition-colors">
+                                    <span class="font-semibold text-xs text-gray-800">1. Geraldine Isabel Manalu</span>
+                                    <span class="text-[10px] bg-bali-primary/10 text-bali-primary px-2 py-0.5 rounded-full font-bold">NIM 202332016</span>
+                                </div>
+                                <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 hover:bg-emerald-50 transition-colors">
+                                    <span class="font-semibold text-xs text-gray-800">2. Marisa Yanuari Sitio</span>
+                                    <span class="text-[10px] bg-bali-primary/10 text-bali-primary px-2 py-0.5 rounded-full font-bold">NIM 202332099</span>
+                                </div>
+                                <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 hover:bg-emerald-50 transition-colors">
+                                    <span class="font-semibold text-xs text-gray-800">3. Liza Maharani</span>
+                                    <span class="text-[10px] bg-bali-primary/10 text-bali-primary px-2 py-0.5 rounded-full font-bold">NIM 202332106</span>
+                                </div>
+                                <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 hover:bg-emerald-50 transition-colors">
+                                    <span class="font-semibold text-xs text-gray-800">4. Muhammad Syauqi Firdaus</span>
+                                    <span class="text-[10px] bg-bali-primary/10 text-bali-primary px-2 py-0.5 rounded-full font-bold">NIM 202332135</span>
+                                </div>
+                                <div class="flex items-center justify-between p-2.5 rounded-lg bg-gray-50 hover:bg-emerald-50 transition-colors">
+                                    <span class="font-semibold text-xs text-gray-800">5. Diva Indriani Tangke Allo</span>
+                                    <span class="text-[10px] bg-bali-primary/10 text-bali-primary px-2 py-0.5 rounded-full font-bold">NIM 202332161</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <!-- MODAL 1: LOGIN & REGISTRASI -->
+    <div id="auth-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-md w-full overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="auth-container">
+            <div class="p-6 md:p-8">
+                <div class="flex items-center justify-between pb-4 border-b">
+                    <h3 id="auth-modal-title" class="text-xl font-extrabold text-bali-primary">Masuk Akun</h3>
+                    <button onclick="closeAuthModal()" class="text-gray-400 hover:text-gray-600 transition-colors">
+                        <i class="fa-solid fa-xmark text-lg"></i>
+                    </button>
+                </div>
+
+                <form id="auth-form" onsubmit="handleAuthSubmit(event)" class="space-y-4 mt-6">
+                    <input type="hidden" id="auth-mode" value="login">
+                    
+                    <div id="register-only-fields" class="hidden space-y-4">
+                        <div>
+                            <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Nama Lengkap</label>
+                            <input type="text" id="auth-fullname" placeholder="Masukkan nama lengkap" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-bali-secondary focus:border-bali-secondary outline-none">
+                        </div>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Username</label>
+                        <input type="text" id="auth-username" required placeholder="Contoh: wisatawan" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-bali-secondary focus:border-bali-secondary outline-none">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Password</label>
+                        <input type="password" id="auth-password" required placeholder="Masukkan password" class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-bali-secondary focus:border-bali-secondary outline-none">
+                    </div>
+
+                    <div id="auth-error-msg" class="hidden p-3 bg-red-50 text-red-600 rounded-xl text-xs font-semibold"></div>
+
+                    <button type="submit" id="auth-submit-btn" class="w-full py-3 bg-bali-primary hover:bg-bali-secondary text-white font-bold text-sm rounded-xl transition-all shadow-md">
+                        Masuk Sekarang
+                    </button>
+                </form>
+
+                <div class="mt-6 text-center text-xs text-gray-500">
+                    <span id="auth-toggle-desc">Belum punya akun?</span>
+                    <button onclick="toggleAuthMode()" id="auth-toggle-btn" class="font-bold text-bali-secondary hover:underline ml-1">Daftar Akun Baru</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 2: PEMESANAN & PEMBAYARAN TIKET WISATA -->
+    <div id="booking-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-lg w-full overflow-hidden transform scale-95 opacity-0 transition-all duration-300" id="booking-container">
+            <!-- Modal Header -->
+            <div class="p-6 md:p-8 bg-bali-primary text-white shrink-0 relative">
+                <button onclick="closeBookingModal()" class="absolute top-4 right-4 text-white/75 hover:text-white transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+                <span class="text-xs uppercase font-extrabold tracking-widest text-emerald-300">Secure Checkout Gate</span>
+                <h3 id="booking-dest-title" class="text-2xl font-extrabold mt-1">Nama Destinasi Wisata</h3>
+                <p id="booking-dest-location" class="text-xs text-emerald-100 mt-1"><i class="fa-solid fa-map-marker-alt"></i> Kabupaten Badung</p>
+            </div>
+
+            <!-- STEP 1: Detail Pemesanan -->
+            <div id="booking-step-1" class="p-6 md:p-8 space-y-4">
+                <input type="hidden" id="booking-dest-id">
+                
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Tanggal Kunjungan</label>
+                        <input type="date" id="booking-date" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-bali-secondary focus:border-bali-secondary outline-none">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-bold text-gray-500 uppercase mb-1">Jumlah Tiket / Orang</label>
+                        <input type="number" id="booking-qty" min="1" max="20" value="1" oninput="calculateBookingPrice()" required class="w-full px-4 py-2.5 rounded-xl border border-gray-200 text-sm focus:ring-2 focus:ring-bali-secondary focus:border-bali-secondary outline-none">
+                    </div>
+                </div>
+
+                <div class="p-4 bg-gray-50 rounded-2xl border border-gray-100 space-y-2">
+                    <div class="flex items-center justify-between text-xs text-gray-500 font-semibold">
+                        <span>Harga Tiket Masuk (pax)</span>
+                        <span id="booking-price-pax-label">Rp 15.000</span>
+                    </div>
+                    <div class="flex items-center justify-between border-t pt-2 mt-2">
+                        <span class="text-xs font-bold text-gray-700">Total Pembayaran</span>
+                        <span id="booking-total-price-label" class="text-lg font-extrabold text-bali-primary">Rp 15.000</span>
+                    </div>
+                </div>
+
+                <button onclick="goToPaymentStep()" type="button" class="w-full py-3.5 bg-bali-primary hover:bg-bali-secondary text-white font-extrabold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5">
+                    Lanjut ke Pembayaran <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </div>
+
+            <!-- STEP 2: Pilih Metode Pembayaran -->
+            <div id="booking-step-2" class="hidden p-6 md:p-8 space-y-4">
+                <h4 class="font-bold text-sm text-gray-700 uppercase tracking-wider mb-2">Pilih Metode Pembayaran</h4>
+                
+                <!-- Opsi-Opsi Pembayaran -->
+        <!-- QRIS -->
+<label class="flex items-center justify-between p-4 bg-gray-50 hover:bg-emerald-50 rounded-xl border border-gray-100 hover:border-emerald-300 cursor-pointer transition-all">
+
+    <div class="flex items-center gap-3">
+
+        <input
+            type="radio"
+            name="payment-method"
+            value="QRIS (Gopay/OVO)"
+            onchange="showPaymentDetail()"
+            class="w-4 h-4 text-bali-primary focus:ring-bali-secondary">
+
+        <div>
+
+            <span class="font-bold text-xs text-gray-800 block">
+                QRIS - Instan & Otomatis
+            </span>
+
+            <span class="text-[10px] text-gray-400">
+                Gopay, OVO, ShopeePay, LinkAja
+            </span>
+
+        </div>
+
+    </div>
+
+    <i class="fa-solid fa-qrcode text-xl text-bali-primary"></i>
+
+</label>
+
+                    <!-- Mandiri Virtual Account -->
+                    <label class="flex items-center justify-between p-4 bg-gray-50 hover:bg-emerald-50 rounded-xl border border-gray-100 hover:border-emerald-300 cursor-pointer transition-all">
+                        <div class="flex items-center gap-3">
+                            <input type="radio"
+       name="payment-method"
+       value="Mandiri VA"
+       onchange="showPaymentDetail()"
+       class="w-4 h-4 text-bali-primary focus:ring-bali-secondary">
+                            <div>
+                                <span class="font-bold text-xs text-gray-800 block">Mandiri Virtual Account</span>
+                                <span class="text-[10px] text-gray-400">Verifikasi instan, tanpa konfirmasi manual</span>
+                            </div>
+                        </div>
+                        <span class="font-bold text-xs text-blue-800">MANDIRI VA</span>
+                    </label>
+
+                    <!-- BCA Virtual Account -->
+                    <label class="flex items-center justify-between p-4 bg-gray-50 hover:bg-emerald-50 rounded-xl border border-gray-100 hover:border-emerald-300 cursor-pointer transition-all">
+                        <div class="flex items-center gap-3">
+                            <input type="radio"
+       name="payment-method"
+       value="BCA VA"
+       onchange="showPaymentDetail()"
+       class="w-4 h-4 text-bali-primary focus:ring-bali-secondary">
+                            <div>
+                                <span class="font-bold text-xs text-gray-800 block">BCA Virtual Account</span>
+                                <span class="text-[10px] text-gray-400">Transfer lancar via KlikBCA / m-BCA</span>
+                            </div>
+                        </div>
+                        <span class="font-bold text-xs text-blue-600">BCA VA</span>
+                    </label>
+                </div>
+<!-- DETAIL PEMBAYARAN -->
+<div id="payment-detail" class="hidden mt-5">
+
+    <div id="payment-qris" class="hidden text-center">
+
+        <h3 class="text-xl font-bold text-bali-primary mb-4">
+            Scan QRIS
+        </h3>
+
+        <img src="assets/qris.png"
+             class="w-56 mx-auto rounded-xl border shadow">
+
+        <p class="text-xs text-gray-500 mt-4">
+            Scan menggunakan Dana, OVO, GoPay, ShopeePay,
+            LinkAja atau Mobile Banking.
+        </p>
+
+    </div>
+
+    <div id="payment-mandiri" class="hidden bg-gray-50 rounded-xl p-5">
+
+        <h3 class="font-bold text-lg mb-3">
+            Mandiri Virtual Account
+        </h3>
+
+        <div class="bg-white rounded-xl shadow p-4">
+
+            <p class="text-gray-500 text-sm">
+                Nomor Virtual Account
+            </p>
+
+            <h2 class="text-3xl font-bold text-yellow-600">
+                880812345678901
+            </h2>
+
+        </div>
+
+    </div>
+
+    <div id="payment-bca" class="hidden bg-gray-50 rounded-xl p-5">
+
+        <h3 class="font-bold text-lg mb-3">
+            BCA Virtual Account
+        </h3>
+
+        <div class="bg-white rounded-xl shadow p-4">
+
+            <p class="text-gray-500 text-sm">
+                Nomor Virtual Account
+            </p>
+
+            <h2 class="text-3xl font-bold text-blue-600">
+                7000112233445566
+            </h2>
+
+        </div>
+
+    </div>
+
+</div>
+                <div class="p-3 bg-blue-50 text-blue-800 rounded-xl text-[10px] leading-relaxed font-semibold flex items-start gap-2">
+                    <i class="fa-solid fa-shield-halved text-sm mt-0.5 shrink-0 text-blue-600"></i>
+                    <span>Sistem pembayaran aman terlindungi dengan enkripsi SSL 256-bit demi perlindungan data perbankan Anda.</span>
+                </div>
+
+                <div class="flex gap-3">
+                    <button onclick="backToBookingStep()" type="button" class="w-1/3 py-3 bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-sm rounded-xl transition-all">
+                        Kembali
+                    </button>
+                    <button onclick="processSecurePayment()" type="button" class="w-2/3 py-3 bg-bali-accent hover:bg-amber-600 text-white font-extrabold text-sm rounded-xl transition-all shadow-md flex items-center justify-center gap-1.5">
+                        <i class="fa-solid fa-lock"></i> Bayar Sekarang
+                    </button>
+                </div>
+            </div>
+            
+            <!-- STEP 3: Proses Pengolahan Loading -->
+            <div id="booking-step-3" class="hidden p-8 flex flex-col items-center justify-center text-center space-y-4">
+                <div class="w-16 h-16 border-4 border-gray-200 border-t-bali-accent rounded-full animate-spin"></div>
+                <div>
+                    <h4 class="font-bold text-base text-gray-800">Menghubungkan ke Gateway Bank...</h4>
+                    <p class="text-xs text-gray-500 mt-1">Jangan menutup halaman ini. Kami sedang memproses transaksi digital Anda.</p>
+                </div>
+            </div>
+
+            <!-- STEP 4: Success Screen -->
+            <div id="booking-step-4" class="hidden p-8 flex flex-col items-center justify-center text-center space-y-4"> flex flex-col items-center justify-center text-center space-y-4">
+                <div class="w-16 h-16 bg-emerald-100 text-emerald-600 rounded-full flex items-center justify-center text-3xl shadow-md">
+                    <i class="fa-solid fa-circle-check"></i>
+                </div>
+                <div>
+                    <h4 class="font-extrabold text-lg text-bali-primary">Transaksi Pembayaran Berhasil!</h4>
+                    <p class="text-xs text-gray-500 mt-1">E-Tiket Anda telah aktif dan berstatus Lunas. Detail transaksi telah dikirim ke profil Anda.</p>
+                </div>
+                <button onclick="viewConfirmedTickets()" type="button" class="w-full py-3 bg-bali-primary hover:bg-bali-secondary text-white font-bold text-sm rounded-xl transition-all shadow-md">
+                    Lihat E-Tiket Saya
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- MODAL 3: DETAILED DIALOG MODAL DENGAN RATING & ULASAN -->
+    <div id="detail-modal" class="fixed inset-0 bg-black/60 backdrop-blur-sm z-[9999] hidden items-center justify-center p-4">
+        <div class="bg-white rounded-3xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto transform scale-95 opacity-0 transition-all duration-300 flex flex-col" id="modal-container">
+            <!-- Modal Header Image -->
+            <div class="relative h-64 w-full shrink-0">
+                <img id="modal-img" src="" alt="Destinasi Wisata" class="w-full h-full object-cover">
+                <div class="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent"></div>
+                <button onclick="closeModal()" class="absolute top-4 right-4 bg-white/20 hover:bg-white/40 backdrop-blur-md text-white w-9 h-9 rounded-full flex items-center justify-center transition-colors">
+                    <i class="fa-solid fa-xmark text-lg"></i>
+                </button>
+                <div class="absolute bottom-4 left-4 right-4">
+                    <span id="modal-category" class="px-2.5 py-1 text-xs font-bold text-white uppercase rounded-md tracking-wider bg-bali-secondary"></span>
+                    <h3 id="modal-title" class="text-2xl md:text-3xl font-extrabold text-white mt-2"></h3>
+                </div>
+            </div>
+
+            <!-- Modal Content Body -->
+            <div class="p-6 md:p-8 space-y-6">
+                <!-- Navigasi Tindakan Cepat (Booking & View Map) -->
+                <div class="flex items-center gap-3 border-b pb-4">
+                    <button id="modal-booking-btn" class="flex-grow py-3 bg-bali-accent hover:bg-amber-600 text-white font-extrabold text-sm rounded-xl shadow-md flex items-center justify-center gap-1.5 transition-all">
+                        <i class="fa-solid fa-ticket"></i> Pesan Tiket Masuk & Bayar
+                    </button>
+                    <button id="modal-map-btn" class="px-5 py-3 bg-bali-primary hover:bg-bali-secondary text-white font-bold text-sm rounded-xl transition-all shadow-md flex items-center gap-1.5 shrink-0">
+                        <i class="fa-solid fa-map-location-dot"></i> Lihat Peta
+                    </button>
+                </div>
+
+                <div>
+                    <h4 class="font-bold text-bali-primary mb-1 text-xs uppercase tracking-wider">Deskripsi Singkat</h4>
+                    <p id="modal-desc" class="text-gray-600 text-sm leading-relaxed text-justify"></p>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 text-xs">
+                    <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                        <span class="block text-gray-400 mb-0.5">Kabupaten / Wilayah</span>
+                        <span id="modal-location" class="font-bold text-gray-800 text-sm"></span>
+                    </div>
+                    <div class="p-3 bg-gray-50 rounded-xl border border-gray-100">
+                        <span class="block text-gray-400 mb-0.5">Estimasi Jarak dari Airport</span>
+                        <span id="modal-distance" class="font-bold text-gray-800 text-sm"></span>
+                    </div>
+                </div>
+
+                <div class="text-xs">
+                    <span class="block text-gray-400 mb-0.5">Koordinat Geografis</span>
+                    <span id="modal-coords" class="font-mono text-gray-700 font-semibold bg-gray-100 px-2 py-1 rounded inline-block"></span>
+                </div>
+
+                <!-- RATING & KOMENTAR -->
+                <div class="border-t pt-6 space-y-4">
+                    <div class="flex items-center justify-between">
+                        <h4 class="font-bold text-bali-primary text-sm uppercase tracking-wider">Ulasan Wisatawan</h4>
+                        <div class="flex items-center space-x-1 text-amber-500 font-bold text-sm">
+                            <i class="fa-solid fa-star"></i>
+                            <span id="modal-avg-rating-label">4.8</span>
+                            <span class="text-gray-400 text-xs font-normal">(<span id="modal-review-count-label">0</span> ulasan)</span>
+                        </div>
+                    </div>
+
+                    <!-- Daftar Ulasan Dinamis -->
+                    <div id="modal-reviews-list" class="space-y-3 max-h-[220px] overflow-y-auto pr-2"></div>
+
+                    <!-- Form Tambah Ulasan Baru -->
+                    <div class="bg-gray-50 p-4 rounded-2xl border border-gray-100 space-y-3">
+                        <h5 class="text-xs font-bold text-gray-700 uppercase">Tinggalkan Ulasan Anda</h5>
+                        
+                        <div id="review-form-logged-out" class="text-center py-2 text-xs text-gray-500 font-medium">
+                            <i class="fa-solid fa-lock mr-1.5 text-gray-400"></i> Silakan <button onclick="closeModal(); openAuthModal('login')" class="font-bold text-bali-secondary hover:underline">masuk akun</button> untuk mengirim rating dan komentar ulasan.
+                        </div>
+
+                        <div id="review-form-logged-in" class="hidden space-y-3">
+                            <div class="flex items-center space-x-2">
+                                <span class="text-xs font-semibold text-gray-500">Berikan Rating:</span>
+                                <div class="flex items-center space-x-1 text-lg star-rating" id="review-star-container">
+                                    <i class="fa-regular fa-star text-gray-300 hover:text-amber-500" onclick="setFormReviewRating(1)"></i>
+                                    <i class="fa-regular fa-star text-gray-300 hover:text-amber-500" onclick="setFormReviewRating(2)"></i>
+                                    <i class="fa-regular fa-star text-gray-300 hover:text-amber-500" onclick="setFormReviewRating(3)"></i>
+                                    <i class="fa-regular fa-star text-gray-300 hover:text-amber-500" onclick="setFormReviewRating(4)"></i>
+                                    <i class="fa-regular fa-star text-gray-300 hover:text-amber-500" onclick="setFormReviewRating(5)"></i>
+                                </div>
+                                <input type="hidden" id="review-form-rating-val" value="0">
+                            </div>
+
+                            <div class="relative">
+                                <textarea id="review-form-comment" rows="2" placeholder="Tulis komentar ulasan Anda mengenai destinasi wisata ini..." class="w-full p-3 rounded-xl border border-gray-200 text-xs focus:ring-2 focus:ring-bali-secondary focus:border-bali-secondary outline-none resize-none"></textarea>
+                            </div>
+
+                            <button onclick="submitReview()" class="w-full py-2 bg-bali-primary hover:bg-bali-secondary text-white font-bold text-xs rounded-lg shadow-sm transition-all flex items-center justify-center gap-1">
+                                <i class="fa-solid fa-paper-plane"></i> Kirim Komentar & Rating
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- FOOTER -->
+    <footer class="bg-[#003c2a] text-white">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-8">
+                <!-- Info Kolom 1 -->
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="w-8 h-8 bg-bali-secondary rounded-lg flex items-center justify-center text-white text-sm">
+                            <i class="fa-solid fa-map-location-dot"></i>
+                        </div>
+                        <span class="text-lg font-bold tracking-tight">PARIWISATA BALI</span>
+                    </div>
+                    <p class="text-xs text-emerald-100 leading-relaxed text-justify">
+                        Sistem Informasi Geografis pemetaan persebaran destinasi wisata populer, pantai eksotis, hotel berbintang, dan tempat kuliner tradisional di Provinsi Bali.
+                    </p>
+                </div>
+
+                <!-- Info Kolom 2 -->
+                <div>
+                    <h4 class="font-bold text-sm tracking-wider uppercase mb-4 text-emerald-300">Menu Cepat</h4>
+                    <ul class="space-y-2 text-xs text-emerald-100 font-medium">
+                        <li><a href="#" onclick="navigateTo('home'); return false;" class="hover:text-white transition-colors"><i class="fa-solid fa-chevron-right text-[8px] mr-1"></i> Home</a></li>
+                        <li><a href="#" onclick="navigateTo('peta'); return false;" class="hover:text-white transition-colors"><i class="fa-solid fa-chevron-right text-[8px] mr-1"></i> Peta Wisata</a></li>
+                        <li><a href="#" onclick="navigateTo('destinasi'); return false;" class="hover:text-white transition-colors"><i class="fa-solid fa-chevron-right text-[8px] mr-1"></i> Destinasi Wisata</a></li>
+                        <li><a href="#" onclick="navigateTo('tentang'); return false;" class="hover:text-white transition-colors"><i class="fa-solid fa-chevron-right text-[8px] mr-1"></i> Tentang Kami</a></li>
+                    </ul>
+                </div>
+
+                <!-- Info Kolom 3 -->
+                <div>
+                    <h4 class="font-bold text-sm tracking-wider uppercase mb-4 text-emerald-300">Kontak Kami</h4>
+                    <ul class="space-y-2.5 text-xs text-emerald-100">
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-building text-amber-500"></i> Kampus IT PLN Jakarta</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-envelope text-amber-500"></i> info@pariwisatabaligis.ac.id</li>
+                        <li class="flex items-center gap-2"><i class="fa-solid fa-phone text-amber-500"></i> +62 21-5440342</li>
+                    </ul>
+                </div>
+
+                <!-- Info Kolom 4 -->
+                <div>
+                    <h4 class="font-bold text-sm tracking-wider uppercase mb-4 text-emerald-300">Ikuti Kami</h4>
+                    <div class="flex space-x-3 mb-4">
+                        <a href="#" class="w-8 h-8 rounded-full bg-emerald-900 flex items-center justify-center text-emerald-100 hover:bg-bali-secondary hover:text-white transition-colors shadow-sm text-sm"><i class="fa-brands fa-facebook-f"></i></a>
+                        <a href="#" class="w-8 h-8 rounded-full bg-emerald-900 flex items-center justify-center text-emerald-100 hover:bg-bali-secondary hover:text-white transition-colors shadow-sm text-sm"><i class="fa-brands fa-instagram"></i></a>
+                        <a href="#" class="w-8 h-8 rounded-full bg-emerald-900 flex items-center justify-center text-emerald-100 hover:bg-bali-secondary hover:text-white transition-colors shadow-sm text-sm"><i class="fa-brands fa-youtube"></i></a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Hak Cipta -->
+            <div class="mt-8 pt-8 border-t border-emerald-900 flex flex-col sm:flex-row items-center justify-between gap-4 text-[10px] text-emerald-300/80 font-medium">
+                <span>&copy; 2026 Web GIS Pariwisata Bali. All Rights Reserved.</span>
+                <span>Disusun Oleh Mahasiswa Sistem Informasi - IT PLN</span>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Leaflet JS Map Engine -->
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo=" crossorigin=""></script>
+    
+    <!-- Hubungkan File JS Terpisah -->
+    <script src="app.js"></script>
+</body>
+</html>
